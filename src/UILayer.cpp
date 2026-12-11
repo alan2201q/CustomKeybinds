@@ -6,7 +6,6 @@
 #include <Geode/binding/PlayLayer.hpp>
 #include <Geode/modify/UILayer.hpp>
 #include <Geode/modify/PauseLayer.hpp>
-#include <Geode/cocos/text_input_node/CCIMEDispatcher.h>
 #include <Geode/utils/Keyboard.hpp>
 #include <Geode/ui/SimpleAxisLayout.hpp>
 #include <Geode/utils/cocos.hpp>
@@ -179,16 +178,6 @@ struct $modify(UILayer) {
     bool init(GJBaseGameLayer* layer) {
         if (!UILayer::init(layer))
             return false;
-
-        // Let Geode process registered Custom Keybinds first, then block
-        // unmatched hardware keys from reaching Geometry Dash's native handlers.
-        this->addEventListener(KeyboardInputEvent(), [](KeyboardInputData& data) {
-            if (data.key == KEY_Escape || CCIMEDispatcher::sharedDispatcher()->hasDelegate()) {
-                return ListenerResult::Propagate;
-            }
-
-            return ListenerResult::Stop;
-        });
 
         // delay by a single frame
         geode::Loader::get()->queueInMainThread([this, self = Ref(this)] {
