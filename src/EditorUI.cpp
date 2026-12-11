@@ -1,3 +1,4 @@
+
 #include <Geode/binding/LevelEditorLayer.hpp>
 #include <Geode/modify/EditorUI.hpp>
 #include <Geode/modify/EditorPauseLayer.hpp>
@@ -253,7 +254,6 @@ struct $modify(EditorUI) {
             }
             this->defineKeybind("pan-editor", [this, lel](bool down, bool repeat, double timestamp) {
                 if (!repeat && lel->m_playbackMode != PlaybackMode::Playing) {
-                    s_allowPassThrough = true;
                     if (down) {
                         this->keyDown(KEY_Space, timestamp);
                     } else {
@@ -280,7 +280,7 @@ struct $modify(EditorUI) {
     bool isTopLevel() {
         if (CCIMEDispatcher::sharedDispatcher()->hasDelegate()) return false;
 
-if (auto handler = static_cast<CCKeyboardHandler*>(CCKeyboardDispatcher::get()->m_pHandlers->lastObject())) {
+        if (auto handler = static_cast<CCKeyboardHandler*>(CCKeyboardDispatcher::get()->m_pHandlers->lastObject())) {
             // fix the pointer for comparison
             return static_cast<CCKeyboardDelegate*>(this) == handler->m_pDelegate;
         }
@@ -328,10 +328,7 @@ if (auto handler = static_cast<CCKeyboardHandler*>(CCKeyboardDispatcher::get()->
         );
     }
 
-    static inline bool s_allowPassThrough = false;
-
     void passThroughKeyDown(enumKeyCodes key, double timestamp, KeyboardModifier modifiers = KeyboardModifier::None) {
-        s_allowPassThrough = true;
         auto d = CCKeyboardDispatcher::get();
         auto alt = d->m_bAltPressed;
         auto shift = d->m_bShiftPressed;
@@ -349,18 +346,10 @@ if (auto handler = static_cast<CCKeyboardHandler*>(CCKeyboardDispatcher::get()->
     }
 
     void keyDown(enumKeyCodes key, double timestamp) {
-        if (key == enumKeyCodes::KEY_Escape) {
-            EditorUI::keyDown(key, timestamp);
-        }
-        else if (s_allowPassThrough) {
-            s_allowPassThrough = false;
-            EditorUI::keyDown(key, timestamp);
-        }
+        EditorUI::keyDown(key, timestamp);
     }
+
     void keyUp(enumKeyCodes key, double timestamp) {
-        if (s_allowPassThrough) {
-            s_allowPassThrough = false;
-            EditorUI::keyUp(key, timestamp);
-        }
+        EditorUI::keyUp(key, timestamp);
     }
 };
