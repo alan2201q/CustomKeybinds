@@ -1,3 +1,4 @@
+
 #include <Geode/binding/CCMenuItemSpriteExtra.hpp>
 #include <Geode/binding/FLAlertLayer.hpp>
 #include <Geode/binding/GameManager.hpp>
@@ -5,6 +6,8 @@
 #include <Geode/binding/PlayLayer.hpp>
 #include <Geode/modify/UILayer.hpp>
 #include <Geode/modify/PauseLayer.hpp>
+#include <Geode/cocos/text_input_node/CCIMEDispatcher.h>
+#include <Geode/utils/Keyboard.hpp>
 #include <Geode/ui/SimpleAxisLayout.hpp>
 #include <Geode/utils/cocos.hpp>
 
@@ -107,10 +110,6 @@ struct $modify(PauseLayer) {
 };
 
 struct $modify(UILayer) {
-    static void onModify(auto& self) {
-        (void)self.setHookPriority("UILayer::handleKeypress", Priority::Late);
-    }
-
     static inline int platformButton() {
         return 1;
     }
@@ -165,13 +164,11 @@ struct $modify(UILayer) {
 
         dispatcher->updateModifierKeys(shift, ctrl, alt, cmd);
 
-        allowKeyDownThrough = true;
         if (down) {
             this->keyDown(key, timestamp);
         } else {
             this->keyUp(key, timestamp);
         }
-        allowKeyDownThrough = false;
 
         dispatcher->updateModifierKeys(oShift, oCtrl, oAlt, oCmd);
 
@@ -182,6 +179,16 @@ struct $modify(UILayer) {
     bool init(GJBaseGameLayer* layer) {
         if (!UILayer::init(layer))
             return false;
+
+        // Let Geode process registered Custom Keybinds first, then block
+        // unmatched hardware keys from reaching Geometry Dash's native handlers.
+        this->addEventListener(KeyboardInputEvent(), [](KeyboardInputData& data) {
+            if (data.key == KEY_Escape || CCIMEDispatcher::sharedDispatcher()->hasDelegate()) {
+                return ListenerResult::Propagate;
+            }
+
+            return ListenerResult::Stop;
+        });
 
         // delay by a single frame
         geode::Loader::get()->queueInMainThread([this, self = Ref(this)] {
@@ -225,7 +232,7 @@ struct $modify(UILayer) {
 
             // do not do anything in the editor
             if (!PlayLayer::get()) return;
-            
+
             this->defineKeybind("place-checkpoint", [this](bool down, bool repeat, double timestamp) {
                 if (repeat || this->isPaused()) {
                     return ListenerResult::Propagate;
@@ -325,13 +332,5 @@ struct $modify(UILayer) {
                 return callback(down, repeat, timestamp);
             }
         );
-    }
-
-    static inline bool allowKeyDownThrough = false;
-    void handleKeypress(cocos2d::enumKeyCodes key, bool down, double timestamp) {
-        if (key == enumKeyCodes::KEY_Escape || allowKeyDownThrough) {
-            UILayer::handleKeypress(key, down, timestamp);
-            allowKeyDownThrough = false;
-        }
     }
 };
